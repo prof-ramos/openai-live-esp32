@@ -141,3 +141,10 @@ target_include_directories(stackchan_lights_tests PRIVATE examples/stackchan/mai
 target_compile_features(stackchan_lights_tests PRIVATE cxx_std_17)
 target_compile_options(stackchan_lights_tests PRIVATE -Wall -Wextra -Werror -Wpedantic -UNDEBUG)
 add_test(NAME stackchan_lights COMMAND stackchan_lights_tests)
+
+# Spotpear board contract: host-only, no board access or API calls.
+add_executable(spotpear_board_tests tests/test_spotpear_board.cpp)
+target_include_directories(spotpear_board_tests PRIVATE examples/spotpear/main)
+target_compile_features(spotpear_board_tests PRIVATE cxx_std_17)
+target_compile_options(spotpear_board_tests PRIVATE -Wall -Wextra -Werror -Wpedantic -UNDEBUG)
+add_test(NAME spotpear_board COMMAND spotpear_board_tests)
