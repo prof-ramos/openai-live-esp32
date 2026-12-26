@@ -18,7 +18,9 @@ def main():
     if args.offline:
         if args.key_file or args.wifi_file:
             parser.error("--offline does not accept credentials")
-        key, profiles = "", []
+        # The shared Wi-Fi component requires at least one compile-time row.
+        # An empty SSID and key keep main() from initializing it at runtime.
+        key, profiles = "", [{"ssid": "", "password": ""}]
     else:
         key = args.key_file.read_text().strip() if args.key_file else os.environ.get("OPENAI_API_KEY", "")
         if not key or not args.wifi_file:

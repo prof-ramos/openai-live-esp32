@@ -22,6 +22,7 @@ class OfflinePreparationTests(unittest.TestCase):
             self.assertIn('LIVE_API_KEY[] = ""', header)
             self.assertNotIn("synthetic-not-a-real-key", header)
             self.assertIn('{"", ""}', header)
+            self.assertIn('LIVE_WIFI_PROFILE_COUNT = 1;', header)
             self.assertEqual((root / 'private/live_voice_secrets.h').stat().st_mode & 0o777, 0o600)
             prepare.assert_called_once_with(root / "vendor/peer")
 
