@@ -2,7 +2,7 @@ name: Spotpear OS 2.0 (offline build)
 on:
   push:
     branches: [feat/spotpear-voice]
-    paths: ['examples/spotpear/**', 'tools/prepare_spotpear.py', 'tests/test_spotpear*', 'tests/test_prepare_spotpear.py', 'CMakeLists.txt', '.github/workflows/spotpear.yml']
+    paths: ['examples/spotpear/**', 'tools/prepare_spotpear.py', 'tools/spotpear_diagnostics.py', 'tests/test_spotpear*', 'tests/test_prepare_spotpear.py', 'CMakeLists.txt', '.github/workflows/spotpear.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
           export LIVE_VOICE_PRIVATE_DIR=/tmp/spotpear-ci/private
           export LIVE_PEER_DEPS_DIR=/tmp/spotpear-ci/vendor/peer
           idf.py -C examples/spotpear build
-      - name: Compile and link Live configuration using fake input only
+      - name: Compile and link Live and HTTPS diagnostics with fake input only
         shell: bash
         run: |
           . "$IDF_PATH/export.sh"
@@ -30,14 +30,17 @@ jobs:
           mkdir -p /tmp/spotpear-fixture
           printf '%s\n' 'ci-fixture-key-not-a-credential' > /tmp/spotpear-fixture/api-key
           printf '%s\n' '{"ssid":"ci-fixture-network","password":"testpass"}' > /tmp/spotpear-fixture/wifi.json
-          python tools/prepare_spotpear.py --cache /tmp/spotpear-ci --key-file /tmp/spotpear-fixture/api-key --wifi-file /tmp/spotpear-fixture/wifi.json
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj '/CN=ci-fixture.invalid' -keyout /tmp/spotpear-fixture/diag-key.pem -out /tmp/spotpear-fixture/diag-cert.pem
+          printf '%064d\n' 0 > /tmp/spotpear-fixture/diag-token
+          python tools/prepare_spotpear.py --cache /tmp/spotpear-ci --key-file /tmp/spotpear-fixture/api-key --wifi-file /tmp/spotpear-fixture/wifi.json --remote-cert /tmp/spotpear-fixture/diag-cert.pem --remote-key /tmp/spotpear-fixture/diag-key.pem --remote-token /tmp/spotpear-fixture/diag-token
           export LIVE_VOICE_PRIVATE_DIR=/tmp/spotpear-ci/private
           export LIVE_PEER_DEPS_DIR=/tmp/spotpear-ci/vendor/peer
           idf.py -C examples/spotpear -B "$PWD/examples/spotpear/build-voice-fixture" build
-          xtensa-esp32s3-elf-nm --defined-only examples/spotpear/build-voice-fixture/spotpear_os2.elf > /tmp/spotpear-fixture/symbols.txt
+          xtensa-esp32s3-elf-nm -C --defined-only examples/spotpear/build-voice-fixture/spotpear_os2.elf > /tmp/spotpear-fixture/symbols.txt
           grep -E ' [Tt] live_esp32_(init|start)$' /tmp/spotpear-fixture/symbols.txt
           grep -qE ' [Tt] live_esp32_init$' /tmp/spotpear-fixture/symbols.txt
           grep -qE ' [Tt] live_esp32_start$' /tmp/spotpear-fixture/symbols.txt
+          grep -F 'spotpear::remote_start()' /tmp/spotpear-fixture/symbols.txt
       - name: Host regression and preparation tests
         shell: bash
         run: |

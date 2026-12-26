@@ -14,6 +14,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "lvgl.h"
+#include <cstring>
 
 LV_FONT_DECLARE(live_font_16);
 LV_FONT_DECLARE(live_font_22);
@@ -150,7 +151,7 @@ spotpear::TouchSample touch_sample() {
   if (i2c_master_transmit_receive(touch, &reg, 1, bytes, sizeof(bytes), 20) != ESP_OK) return {};
   return parse_touch(bytes, sizeof(bytes));
 }
-void view_render(spotpear::ViewState s, bool configured) {
+void view_render(spotpear::ViewState s, bool configured, bool diagnostics) {
   if (!status_label) return;
   const char *status = "Sem Wi-Fi";
   const char *toggle = "Iniciar";
@@ -163,7 +164,7 @@ void view_render(spotpear::ViewState s, bool configured) {
   case ViewState::muted: status = "Microfone mudo"; toggle = "Parar"; mute = "Reativar mic"; bg = 0x933c42; break;
   case ViewState::stopping: status = "Encerrando"; toggle = "Aguarde"; break;
   case ViewState::error: status = "Falha ao iniciar"; break;
-  case ViewState::unconfigured: status = "Configuração pendente"; break;
+  case ViewState::unconfigured: status = diagnostics ? "Diagnóstico Wi-Fi" : "Configuração pendente"; break;
   case ViewState::offline: if (!configured) status = "Configuração pendente"; break;
   }
   lv_label_set_text(status_label, status);
@@ -172,4 +173,15 @@ void view_render(spotpear::ViewState s, bool configured) {
   lv_obj_set_style_bg_color(toggle_box, color(bg), 0);
 }
 void view_tick() { if (display && panel) lv_timer_handler(); }
+esp_err_t view_capture(uint8_t *out, size_t capacity) {
+  constexpr size_t row_bytes = kDisplayWidth * 2;
+  if (!display || !panel || !out || capacity != row_bytes * kDisplayHeight) return ESP_ERR_INVALID_STATE;
+  lv_obj_update_layout(lv_screen_active());
+  auto *shot = lv_snapshot_take(lv_screen_active(), LV_COLOR_FORMAT_RGB565);
+  if (!shot) return ESP_ERR_NO_MEM;
+  const bool valid = shot->header.w == kDisplayWidth && shot->header.h == kDisplayHeight && shot->header.stride >= row_bytes;
+  if (valid) for (size_t y = 0; y < kDisplayHeight; ++y) memcpy(out + y * row_bytes, shot->data + y * shot->header.stride, row_bytes);
+  lv_draw_buf_destroy(shot);
+  return valid ? ESP_OK : ESP_FAIL;
+}
 } // namespace board

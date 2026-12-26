@@ -33,3 +33,5 @@ api-key
 vendor/
 .cache/
 .venv/
+
+spotpear_remote_secrets.h

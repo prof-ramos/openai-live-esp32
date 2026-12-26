@@ -13,7 +13,8 @@ esp_err_t audio_read(void *, int16_t *, size_t);
 esp_err_t audio_write(void *, const int16_t *, size_t);
 uint32_t audio_starvations(void *);
 esp_err_t view_init();
-void view_render(spotpear::ViewState, bool configured);
+void view_render(spotpear::ViewState, bool configured, bool diagnostics);
 spotpear::TouchSample touch_sample();
 void view_tick();
+esp_err_t view_capture(uint8_t *, size_t);
 } // namespace board

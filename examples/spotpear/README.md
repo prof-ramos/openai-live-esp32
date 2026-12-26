@@ -29,3 +29,7 @@ For later real acceptance, use a dedicated private API key and Wi-Fi profile via
 `spotpear_board`, `spotpear_session`, `spotpear_touch` and `spotpear_audio` host targets cover pin roles, state transitions, failed touch reads and integer PCM conversion. `test_prepare_spotpear.py` covers offline config and refusal of credential paths in offline mode. These use synthetic input only. Hardware bring-up and Live API testing remain separate acceptance stages. No firmware images or private provisioning files should be published.
 
 See the [design](../../docs/superpowers/specs/2026-12-26-spotpear-voice-design.md) and [plan](../../docs/superpowers/plans/2026-12-26-spotpear-voice.md).
+
+## Wi-Fi diagnostics
+
+See [remote testing](REMOTE_TESTING.md) for the optional paired HTTPS status and logical screen capture, with diagnostics-only provisioning independent of Live. Wireless OTA and physical acceptance remain separate steps.
