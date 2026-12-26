@@ -22,6 +22,46 @@ jobs:
           export LIVE_VOICE_PRIVATE_DIR=/tmp/spotpear-ci/private
           export LIVE_PEER_DEPS_DIR=/tmp/spotpear-ci/vendor/peer
           idf.py -C examples/spotpear build
+      - name: Compile and link Live configuration using fake input only
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          umask 077
+          mkdir -p /tmp/spotpear-fixture
+          printf '%s\n' 'ci-fixture-key-not-a-credential' > /tmp/spotpear-fixture/api-key
+          printf '%s\n' '{"ssid":"ci-fixture-network","password":"testpass"}' > /tmp/spotpear-fixture/wifi.json
+          python tools/prepare_spotpear.py --cache /tmp/spotpear-ci --key-file /tmp/spotpear-fixture/api-key --wifi-file /tmp/spotpear-fixture/wifi.json
+          export LIVE_VOICE_PRIVATE_DIR=/tmp/spotpear-ci/private
+          export LIVE_PEER_DEPS_DIR=/tmp/spotpear-ci/vendor/peer
+          idf.py -C examples/spotpear -B build-voice-fixture build
+          xtensa-esp32s3-elf-nm --defined-only examples/spotpear/build-voice-fixture/spotpear_os2.elf > /tmp/spotpear-fixture/symbols.txt
+          grep -E ' [Tt] live_esp32_(init|start)        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-host
+          ctest --test-dir build-host --output-on-failure
+          python -m pip install --disable-pip-version-check -r tools/cinema-requirements.txt
+          python -m unittest discover -s tests -p 'test_*.py'
+ /tmp/spotpear-fixture/symbols.txt
+          grep -qE ' [Tt] live_esp32_init        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-host
+          ctest --test-dir build-host --output-on-failure
+          python -m pip install --disable-pip-version-check -r tools/cinema-requirements.txt
+          python -m unittest discover -s tests -p 'test_*.py'
+ /tmp/spotpear-fixture/symbols.txt
+          grep -qE ' [Tt] live_esp32_start        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          cmake -S . -B build-host -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-host
+          ctest --test-dir build-host --output-on-failure
+          python -m pip install --disable-pip-version-check -r tools/cinema-requirements.txt
+          python -m unittest discover -s tests -p 'test_*.py'
+ /tmp/spotpear-fixture/symbols.txt
       - name: Host regression and preparation tests
         shell: bash
         run: |
